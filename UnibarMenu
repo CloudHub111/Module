@@ -1,0 +1,74 @@
+local M={}
+local ID={}
+
+local function RandomString(Length)
+    local Chars="abcdefghijklmnopqrstuvwxyz0123456789"
+    local Str=""
+    for i=1,Length do
+        local Rand=math.random(1,#Chars)
+        Str=Str..Chars:sub(Rand,Rand)
+    end
+    return Str
+end
+
+local function GID()
+    local ID_FUNC
+    repeat
+        ID_FUNC=RandomString(10)
+    until not table.find(ID,ID_FUNC)
+    table.insert(ID,ID_FUNC)
+    return ID_FUNC
+end
+
+function M:AddMenu(d1)
+    local Text=d1.Text or "Text"
+    local IconId=d1.IconId or ""
+    local Signal=d1.Signal or "MouseButton1Click"
+    local Callback=d1.Callback or function()end
+    local Name=GID()
+    game:GetService("CoreGui").TopBarApp.TopBarApp.UnibarLeftFrame.UnibarMenu.SubMenuHost.ChildAdded:Connect(function(v)
+        local a=v.nine_dot.ScrollingFrame.MainCanvas.UISizeConstraint
+        a.Size=0,a.Size.X+56
+        local CDD=game:GetService("CoreGui").TopBarApp.TopBarApp.UnibarLeftFrame.UnibarMenu.SubMenuHost.nine_dot.ScrollingFrame.MainCanvas.connect_dropdown
+        local New=CDD:Clone()
+        New.Name=Name
+        New.Parent=CDD.Parent
+        New.RowLabel.IconHost.IntegrationIconFrame.IntegrationIcon.Icon.Image=IconId
+        New.RowLabel.StyledTextLabel.Text=Text
+        New[Signal]:Connect(Callback)
+    end)
+    return Name
+end
+
+function M:RemoveMenu(IDTR)
+    local CDD=game:GetService("CoreGui").TopBarApp.TopBarApp.UnibarLeftFrame.UnibarMenu.SubMenuHost.nine_dot.ScrollingFrame.MainCanvas
+    local Item=CDD:FindFirstChild(IDTR)
+    if Item then
+        Item:Destroy()
+    end
+end
+
+function M:EditContent(IDTR,d1)
+    local CDD=game:GetService("CoreGui").TopBarApp.TopBarApp.UnibarLeftFrame.UnibarMenu.SubMenuHost.nine_dot.ScrollingFrame.MainCanvas
+    local Item=CDD:FindFirstChild(IDTR)
+    if Item then
+        if d1.Text then Item.RowLabel.StyledTextLabel.Text=d1.Text end
+        if d1.IconId then Item.RowLabel.IconHost.IntegrationIconFrame.IntegrationIcon.Icon.Image=d1.IconId end
+        if d1.Signal and d1.Callback then
+            for _,c in ipairs(getconnections(Item[d1.Signal])) do
+                c:Disable()
+            end
+            Item[d1.Signal]:Connect(d1.Callback)
+        end
+    end
+end
+
+function M:AddExtraContent(IDTR,d1)
+    local CDD=game:GetService("CoreGui").TopBarApp.TopBarApp.UnibarLeftFrame.UnibarMenu.SubMenuHost.nine_dot.ScrollingFrame.MainCanvas
+    local Item=CDD:FindFirstChild(IDTR)
+    if Item and d1.Signal and d1.Callback then
+        Item[d1.Signal]:Connect(d1.Callback)
+    end
+end
+
+return M
